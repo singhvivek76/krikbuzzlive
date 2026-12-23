@@ -25,7 +25,13 @@ app.use(express.json({ limit: '100kb' }))
 const PORT = Number(process.env.PORT || 5000)
 const JWT_SECRET = process.env.JWT_SECRET || 'krikbuzz-dev-secret'
 const mongoEnabled = Boolean(process.env.MONGO_URI)
+const adminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase()
+const adminPassword = process.env.ADMIN_PASSWORD
 let mongoReady = false
+
+if (!adminEmail || !adminPassword) {
+  throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD must be set in the environment')
+}
 
 if (mongoEnabled) {
   try {
@@ -42,11 +48,11 @@ const balls = new Map()
 const predictions = new Map()
 const chats = []
 const chatTimes = new Map()
-const seedAdminPassword = await bcrypt.hash('admin123', 10)
-users.set('admin@krikbuzz.live', {
+const seedAdminPassword = await bcrypt.hash(adminPassword, 10)
+users.set(adminEmail, {
   id: 'admin-1',
   name: 'Match Admin',
-  email: 'admin@krikbuzz.live',
+  email: adminEmail,
   password: seedAdminPassword,
   role: 'admin',
   avatar: 'https://api.dicebear.com/9.x/initials/svg?seed=Match%20Admin',
@@ -55,11 +61,11 @@ users.set('admin@krikbuzz.live', {
 
 if (mongoReady) {
   await User.updateOne(
-    { email: 'admin@krikbuzz.live' },
+    { email: adminEmail },
     {
       $set: {
         name: 'Match Admin',
-        email: 'admin@krikbuzz.live',
+        email: adminEmail,
         password: seedAdminPassword,
         role: 'admin',
         avatar: 'https://api.dicebear.com/9.x/initials/svg?seed=Match%20Admin'
