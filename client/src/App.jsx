@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
-const API_URL = (import.meta.env.VITE_API_URL || 'https://krikbuzzlive-jmnj.vercel.app').replace(/\/$/, '')
+const API_URL = (import.meta.env.VITE_API_URL || 'https://krikbuzzlive-334j.vercel.app').replace(/\/$/, '')
 const api = axios.create({ baseURL: `${API_URL}/api` })
 api.interceptors.request.use(config => {
   const token = localStorage.getItem('krikbuzz_token')

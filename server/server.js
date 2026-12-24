@@ -17,7 +17,8 @@ const app = express()
 const httpServer = createServer(app)
 const allowedOrigins = [
   process.env.CLIENT_URL,
-  'https://krikbuzzlive-indol.vercel.app'
+  'https://krikbuzzlive-indol.vercel.app',
+  'https://krikbuzzlive-mocha.vercel.app'
 ].filter(Boolean)
 
 const corsOptions = {
