@@ -414,7 +414,11 @@ function MatchCentre({ live }) {
   const { user } = useAuth()
   const restartMatch = async () => {
     try {
+      if (user?.role !== 'admin') {
+        throw new Error('Admin access required')
+      }
       await api.post('/matches/demo/restart')
+      window.location.reload()
     } catch (error) {
       console.error(error.response?.data?.error || 'Could not restart match')
     }

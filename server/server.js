@@ -617,7 +617,7 @@ function scorePredictions(completedOver) {
   io.of('/ws').emit('leaderboard', buildLeaderboard())
 }
 
-function resetMatch() {
+async function resetMatch() {
   demo.currentInnings = 1
   demo.score = 0
   demo.wickets = 0
@@ -625,6 +625,9 @@ function resetMatch() {
   demo.status = 'live'
   demo.teamA.score = demo.score
   demo.teamA.wickets = demo.wickets
+  demo.partnershipRuns = 0
+  demo.partnershipBalls = 0
+  demo.partnershipPlayers = ['S. Gill', 'Rohit Sharma']
   demo.currentBatsmen = [
     { name: 'S. Gill', runs: 0, balls: 0, fours: 0, sixes: 0, strikeRate: '0.00' },
     { name: 'Rohit Sharma', runs: 0, balls: 0, fours: 0, sixes: 0, strikeRate: '0.00' }
@@ -638,6 +641,8 @@ function resetMatch() {
   demo.inningsEnded = false
   demo.result = null
   balls.clear()
+  chats.length = 0
+  predictions.clear()
   bowlerLineup.forEach(bowler => {
     bowler.balls = 0
     bowler.overs = '0.0'
@@ -655,7 +660,15 @@ function resetMatch() {
   })
   previousOver = 0
   io.of('/ws').emit('match', matchSnapshot())
-  persistMatchState()
+  await persistMatchState()
+
+  if (mongoReady) {
+    await Promise.all([
+      Ball.deleteMany({ matchId: 'demo' }),
+      Chat.deleteMany({ matchId: 'demo' }),
+      Prediction.deleteMany({ matchId: 'demo' })
+    ]).catch(error => console.warn(`Could not clear demo match collections: ${error.message}`))
+  }
 }
 
 let previousOver = Math.floor(demo.legalBalls / 6)
@@ -1053,10 +1066,10 @@ app.post('/api/matches/:id/simulate', auth, async (req, res) => {
   res.json({ status: 'simulated', match: matchSnapshot() })
 })
 
-app.post('/api/matches/:id/restart', auth, (req, res) => {
+app.post('/api/matches/:id/restart', auth, async (req, res) => {
   if (req.params.id !== 'demo') return res.status(404).json({ error: 'Match not found' })
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin access required' })
-  resetMatch()
+  await resetMatch()
   res.json({ status: 'restarted', match: matchSnapshot() })
 })
 
