@@ -429,9 +429,6 @@ function MatchCentre({ live }) {
   const { user } = useAuth()
   const restartMatch = async () => {
     try {
-      if (user?.role !== 'admin') {
-        throw new Error('Admin access required')
-      }
       await api.post('/matches/demo/restart')
       window.location.reload()
     } catch (error) {
@@ -445,7 +442,7 @@ function MatchCentre({ live }) {
         <section className="mb-5 rounded-2xl border border-cyan/30 bg-cyan/10 p-5 text-center">
           <p className="text-[10px] font-black uppercase tracking-[.25em] text-cyan">Match result</p>
           <h2 className="mt-2 text-2xl font-black">{match.result}</h2>
-          {user?.role === 'admin' && (
+          {user && (
             <button onClick={restartMatch} className="mt-4 rounded-xl bg-cyan px-5 py-2.5 text-sm font-black text-ink">
               Start new match
             </button>

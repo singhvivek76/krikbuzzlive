@@ -1150,7 +1150,6 @@ app.post('/api/matches/:id/simulate', auth, async (req, res) => {
 
 app.post('/api/matches/:id/restart', auth, async (req, res) => {
   if (req.params.id !== 'demo') return res.status(404).json({ error: 'Match not found' })
-  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin access required' })
   await resetMatch()
   res.json({ status: 'restarted', match: matchSnapshot() })
 })

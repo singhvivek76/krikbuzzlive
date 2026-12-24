@@ -21,7 +21,8 @@ Krikbuzz Live is a full-stack cricket experience for live ball-by-ball match cov
 - Ball scorecard and batting/bowling statistics
 - Over-run prediction with point scoring
 - Prediction history and leaderboard
-- Admin-only match simulation and match restart
+- Admin-only match simulation
+- Signed-in fan and admin match restart
 - Fan chat and MongoDB chat history
 - AI cricket questions and AI prediction suggestions
 - Voice input for Ask The Match
@@ -141,12 +142,13 @@ Do not use the administrator account for normal fan testing.
 | In-memory fallback | Working | Data resets when the server process restarts |
 | Fan authentication | Working | JWT protected API routes |
 | Administrator controls | Working | Protected server-side by role |
+| New match restart | Working | Available to signed-in admin and fan accounts |
 | Prediction submission | Working | Stored by innings and over |
 | Prediction scoring | Working | Scores predictions after an over completes |
 | Prediction history | Working | Loads the signed-in fan's MongoDB history |
 | Leaderboard | Working | Built from stored prediction results |
 | Fan chat | Working | Stored in MongoDB when configured |
-| Match restart | Working | Administrator only |
+| Match restart | Working | Signed-in admins and fans |
 | AI commentary | Optional | Uses Groq only when `GROQ_API_KEY` is configured |
 | AI predictions | Optional | Falls back to match-data responses when unavailable |
 | Ask The Match | Working | Uses match facts, with optional Groq-based answers |
@@ -228,7 +230,7 @@ POST /api/matches/:id/simulate
 POST /api/matches/:id/restart
 ```
 
-Admin routes and match restart/simulation are protected by JWT and server-side role checks.
+Match simulation is restricted to administrators. Match restart requires any signed-in account. Both routes are protected by JWT authentication.
 
 ## Verification
 
@@ -239,4 +241,4 @@ npm run build
 npm start
 ```
 
-Then test signup/login, live match updates, chat, predictions, prediction history, leaderboard, AI questions, admin simulation, and administrator-only restart.
+Then test signup/login, live match updates, chat, predictions, prediction history, leaderboard, AI questions, admin simulation, and shared admin/fan match restart.
