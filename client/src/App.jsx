@@ -98,7 +98,7 @@ function useLiveMatch() {
     return () => socket.disconnect()
   }, [lastSeq === 0])
 
-  return { match, balls, chat, leaderboard, setChat, setLeaderboard }
+  return { match, balls, chat, leaderboard, setMatch, setBalls, setChat, setLeaderboard }
 }
 
 function Logo() {
@@ -427,11 +427,18 @@ function BallByBallFeed({ live }) {
 function MatchCentre({ live }) {
   const match = live.match
   const { user } = useAuth()
+  const [restartMessage, setRestartMessage] = useState('')
   const restartMatch = async () => {
     try {
-      await api.post('/matches/demo/restart')
-      window.location.reload()
+      setRestartMessage('Starting new match...')
+      const { data } = await api.post('/matches/demo/restart')
+      live.setMatch(data.match)
+      live.setBalls(data.match.lastDeliveries || [])
+      live.setChat([])
+      live.setLeaderboard([])
+      setRestartMessage('')
     } catch (error) {
+      setRestartMessage('')
       console.error(error.response?.data?.error || 'Could not restart match')
     }
   }
@@ -443,8 +450,8 @@ function MatchCentre({ live }) {
           <p className="text-[10px] font-black uppercase tracking-[.25em] text-cyan">Match result</p>
           <h2 className="mt-2 text-2xl font-black">{match.result}</h2>
           {user && (
-            <button onClick={restartMatch} className="mt-4 rounded-xl bg-cyan px-5 py-2.5 text-sm font-black text-ink">
-              Start new match
+            <button onClick={restartMatch} disabled={Boolean(restartMessage)} className="mt-4 rounded-xl bg-cyan px-5 py-2.5 text-sm font-black text-ink disabled:cursor-not-allowed disabled:opacity-70">
+              {restartMessage || 'Start new match'}
             </button>
           )}
         </section>
