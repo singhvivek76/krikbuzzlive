@@ -1151,6 +1151,9 @@ app.post('/api/matches/:id/simulate', auth, async (req, res) => {
 app.post('/api/matches/:id/restart', auth, async (req, res) => {
   if (req.params.id !== 'demo') return res.status(404).json({ error: 'Match not found' })
   await resetMatch()
+  generateBall()
+  await persistMatchState()
+  nextServerlessTick = Date.now() + 3000
   res.json({ status: 'restarted', match: matchSnapshot() })
 })
 
