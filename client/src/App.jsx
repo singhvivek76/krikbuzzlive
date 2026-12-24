@@ -9,7 +9,8 @@ import {
 } from 'lucide-react'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
-const api = axios.create({ baseURL: 'http://localhost:5000/api' })
+const API_URL = (import.meta.env.VITE_API_URL || 'https://krikbuzzlive-jmnj.vercel.app').replace(/\/$/, '')
+const api = axios.create({ baseURL: `${API_URL}/api` })
 api.interceptors.request.use(config => {
   const token = localStorage.getItem('krikbuzz_token')
   if (token) config.headers.Authorization = `Bearer ${token}`
@@ -57,7 +58,7 @@ function useLiveMatch() {
   }, [])
 
   useEffect(() => {
-    const socket = io('http://localhost:5000/ws', { transports: ['websocket', 'polling'], query: { since: lastSeq }, reconnection: true })
+    const socket = io(`${API_URL}/ws`, { transports: ['websocket', 'polling'], query: { since: lastSeq }, reconnection: true })
     socket.on('ball', payload => {
       setBalls(prev => prev.some(b => b.seq === payload.seq) ? prev : [...prev, payload.ball].slice(-100))
       setLastSeq(payload.seq)
