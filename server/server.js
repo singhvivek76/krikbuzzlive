@@ -770,8 +770,10 @@ app.get('/api/matches/:id/tick', async (req, res) => {
 
   if (process.env.VERCEL === '1' && Date.now() >= nextServerlessTick && !demo.inningsEnded) {
     await restoreMatchState()
-    generateBall()
-    await persistMatchState()
+    if (!demo.inningsEnded) {
+      generateBall()
+      await persistMatchState()
+    }
     nextServerlessTick = Date.now() + 3000
   }
 
