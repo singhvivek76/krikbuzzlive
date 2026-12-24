@@ -752,11 +752,13 @@ app.post('/api/auth/login', [
 
 app.get('/api/matches', (_req, res) => res.json([matchSnapshot()]))
 
-app.get('/api/matches/:id/tick', (req, res) => {
+app.get('/api/matches/:id/tick', async (req, res) => {
   if (req.params.id !== 'demo') return res.status(404).json({ error: 'Match not found' })
 
   if (process.env.VERCEL === '1' && Date.now() >= nextServerlessTick && !demo.inningsEnded) {
+    await restoreMatchState()
     generateBall()
+    await persistMatchState()
     nextServerlessTick = Date.now() + 3000
   }
 
@@ -1041,11 +1043,13 @@ app.post('/api/matches/:id/ask', auth, async (req, res) => {
   res.json({ answer, source: 'match-data' })
 })
 
-app.post('/api/matches/:id/simulate', auth, (req, res) => {
+app.post('/api/matches/:id/simulate', auth, async (req, res) => {
   if (req.params.id !== 'demo') return res.status(404).json({ error: 'Match not found' })
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin access required' })
+  await restoreMatchState()
   if (demo.inningsEnded) return res.status(409).json({ error: 'Match has ended', result: demo.result })
   generateBall()
+  await persistMatchState()
   res.json({ status: 'simulated', match: matchSnapshot() })
 })
 
