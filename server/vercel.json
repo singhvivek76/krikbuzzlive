@@ -1,8 +1,7 @@
 {
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/api"
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "server.js"
     }
-  ]
+  }
 }

@@ -58,7 +58,15 @@ function useLiveMatch() {
   }, [])
 
   useEffect(() => {
-    const socket = io(`${API_URL}/ws`, { transports: ['websocket', 'polling'], query: { since: lastSeq }, reconnection: true })
+    if (import.meta.env.VITE_ENABLE_WEBSOCKET !== 'true') {
+      return undefined
+    }
+
+    const socket = io(`${API_URL}/ws`, {
+      transports: ['websocket', 'polling'],
+      query: { since: lastSeq },
+      reconnection: true
+    })
     socket.on('ball', payload => {
       setBalls(prev => prev.some(b => b.seq === payload.seq) ? prev : [...prev, payload.ball].slice(-100))
       setLastSeq(payload.seq)

@@ -36,6 +36,12 @@ const io = new Server(httpServer, { cors: corsOptions })
 app.use(cors(corsOptions))
 app.use(express.json({ limit: '100kb' }))
 
+app.options('*', cors(corsOptions))
+
+app.get('/', (req, res) => {
+  res.json({ status: 'ok', service: 'Krikbuzz Live API' })
+})
+
 const PORT = Number(process.env.PORT || 5000)
 const JWT_SECRET = process.env.JWT_SECRET || 'krikbuzz-dev-secret'
 const mongoEnabled = Boolean(process.env.MONGO_URI)
