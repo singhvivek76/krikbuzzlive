@@ -944,7 +944,38 @@ app.post('/api/matches/:id/chat', auth, chatLimiter, async (req, res) => {
   res.status(201).json(message)
 })
 
-app.get('/api/matches/:id/chat', (_req, res) => {
+app.get('/api/matches/:id/chat', async (req, res) => {
+  if (req.params.id !== 'demo') return res.status(404).json({ error: 'Match not found' })
+
+  if (mongoReady) {
+    try {
+      const saved = await Chat.find({ matchId: 'demo' })
+        .sort({ createdAt: 1 })
+        .limit(50)
+        .lean()
+      const savedMessages = saved.map(item => ({
+        id: item._id?.toString(),
+        userId: item.userId?.toString(),
+        name: item.name,
+        avatar: `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(item.name || 'Fan')}`,
+        matchId: item.matchId,
+        text: item.text,
+        createdAt: item.createdAt
+      }))
+
+      const seen = new Set(savedMessages.map(item => `${item.name}:${item.text}:${item.createdAt}`))
+      for (const message of chats) {
+        if (!seen.has(`${message.name}:${message.text}:${message.createdAt}`)) {
+          savedMessages.push(message)
+        }
+      }
+
+      return res.json(savedMessages.slice(-50))
+    } catch (error) {
+      console.warn(`Could not load chat history: ${error.message}`)
+    }
+  }
+
   res.json(chats.slice(-50))
 })
 

@@ -286,16 +286,31 @@ function ChatPanel({ live, compact = false }) {
   const { user } = useAuth()
   const [text, setText] = useState('')
   const [error, setError] = useState('')
+  const chatScrollRef = useRef(null)
   const send = async event => {
     event.preventDefault()
     if (!user) return setError('Please sign in to join the chat.')
-    try { await api.post('/matches/demo/chat', { text }); setText(''); setError('') }
+    const messageText = text.trim()
+    if (!messageText) return setError('Enter a message.')
+    try {
+      const { data } = await api.post('/matches/demo/chat', { text: messageText })
+      live.setChat(previous => [
+        ...previous.filter(message => message.id !== data.id),
+        data
+      ].slice(-100))
+      setText('')
+      setError('')
+    }
     catch (err) { setError(err.response?.data?.error || 'Could not send message') }
   }
+  useEffect(() => {
+    const element = chatScrollRef.current
+    if (element) element.scrollTop = element.scrollHeight
+  }, [live.chat])
   return (
     <section className={`surface flex flex-col rounded-2xl ${compact ? 'h-[430px]' : 'h-[520px]'}`}>
       <div className="flex items-center justify-between border-b border-white/5 px-4 py-4"><div><h2 className="font-black">Fan chat</h2><p className="text-xs text-slate-500">{live.chat.length} live messages</p></div><Users size={18} className="text-cyan" /></div>
-      <div className="chat-scroll flex-1 space-y-4 overflow-y-auto px-4 py-4">
+      <div ref={chatScrollRef} className="chat-scroll flex-1 space-y-4 overflow-y-auto px-4 py-4">
         {live.chat.length === 0 && <p className="py-10 text-center text-sm text-slate-500">Be the first to react to the match.</p>}
         {live.chat.map((m, i) => {
           const displayName = m.name?.trim() || user.name
