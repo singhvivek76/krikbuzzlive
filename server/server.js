@@ -611,6 +611,7 @@ function resetMatch() {
 
 let previousOver = Math.floor(demo.legalBalls / 6)
 let simulatorTimer = null
+let nextServerlessTick = Date.now() + 3000
 if (process.env.VERCEL !== '1') {
   simulatorTimer = setInterval(() => {
   if (demo.inningsEnded) return
@@ -701,6 +702,17 @@ app.post('/api/auth/login', [
 })
 
 app.get('/api/matches', (_req, res) => res.json([matchSnapshot()]))
+
+app.get('/api/matches/:id/tick', (req, res) => {
+  if (req.params.id !== 'demo') return res.status(404).json({ error: 'Match not found' })
+
+  if (process.env.VERCEL === '1' && Date.now() >= nextServerlessTick && !demo.inningsEnded) {
+    generateBall()
+    nextServerlessTick = Date.now() + 3000
+  }
+
+  res.json(matchSnapshot())
+})
 
 app.get('/api/matches/:id/balls', async (req, res) => {
   if (req.params.id !== 'demo') return res.status(404).json({ error: 'Match not found' })

@@ -59,7 +59,15 @@ function useLiveMatch() {
 
   useEffect(() => {
     if (import.meta.env.VITE_ENABLE_WEBSOCKET !== 'true') {
-      return undefined
+      const pollingTimer = window.setInterval(() => {
+        api.get('/matches/demo/tick')
+          .then(({ data }) => {
+            setMatch(data)
+          })
+          .catch(() => {})
+      }, 3000)
+
+      return () => window.clearInterval(pollingTimer)
     }
 
     const socket = io(`${API_URL}/ws`, {
