@@ -10,6 +10,7 @@ const userSchema = new mongoose.Schema({
 
 const matchSchema = new mongoose.Schema({
   matchId: { type: String, required: true, unique: true },
+  state: mongoose.Schema.Types.Mixed,
   teamA: mongoose.Schema.Types.Mixed,
   teamB: mongoose.Schema.Types.Mixed,
   status: { type: String, default: 'live' },

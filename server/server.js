@@ -186,6 +186,53 @@ const batterStats = new Map(
   }])
 )
 
+async function persistMatchState() {
+  if (!mongoReady) return
+
+  try {
+    await Match.updateOne(
+      { matchId: 'demo' },
+      {
+        matchId: 'demo',
+        state: {
+          demo: JSON.parse(JSON.stringify(demo)),
+          batterStats: [...batterStats.values()].map(item => JSON.parse(JSON.stringify(item))),
+          bowlerLineup: bowlerLineup.map(item => JSON.parse(JSON.stringify(item)))
+        }
+      },
+      { upsert: true }
+    )
+  } catch (error) {
+    console.warn(`Could not persist match state: ${error.message}`)
+  }
+}
+
+async function restoreMatchState() {
+  if (!mongoReady) return
+
+  try {
+    const saved = await Match.findOne({ matchId: 'demo' }).lean()
+    if (!saved?.state?.demo) return
+
+    Object.assign(demo, JSON.parse(JSON.stringify(saved.state.demo)))
+
+    if (Array.isArray(saved.state.bowlerLineup)) {
+      bowlerLineup.splice(0, bowlerLineup.length, ...saved.state.bowlerLineup)
+      demo.currentBowler = bowlerLineup[demo.currentBowlerIndex] || bowlerLineup[0]
+    }
+
+    if (Array.isArray(saved.state.batterStats)) {
+      batterStats.clear()
+      saved.state.batterStats.forEach(item => batterStats.set(item.name, item))
+    }
+  } catch (error) {
+    console.warn(`Could not restore match state: ${error.message}`)
+  }
+}
+
+await restoreMatchState()
+if (mongoReady) await persistMatchState()
+
 function oversText(legalBalls) {
   return `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`
 }
@@ -552,6 +599,7 @@ function generateBall() {
   }
 
   if (demo.inningsEnded) io.of('/ws').emit('match', matchSnapshot())
+  persistMatchState()
 }
 
 function scorePredictions(completedOver) {
@@ -607,6 +655,7 @@ function resetMatch() {
   })
   previousOver = 0
   io.of('/ws').emit('match', matchSnapshot())
+  persistMatchState()
 }
 
 let previousOver = Math.floor(demo.legalBalls / 6)

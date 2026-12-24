@@ -65,6 +65,18 @@ function useLiveMatch() {
             setMatch(data)
           })
           .catch(() => {})
+        api.get('/matches/demo/balls?since=0')
+          .then(({ data }) => {
+            setBalls(data.balls || [])
+            setLastSeq(data.balls?.at(-1)?.seq || 0)
+          })
+          .catch(() => {})
+        api.get('/matches/demo/leaderboard')
+          .then(({ data }) => setLeaderboard(data))
+          .catch(() => {})
+        api.get('/matches/demo/chat')
+          .then(({ data }) => setChat(data))
+          .catch(() => {})
       }, 3000)
 
       return () => window.clearInterval(pollingTimer)
