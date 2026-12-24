@@ -230,7 +230,34 @@ async function restoreMatchState() {
   }
 }
 
+async function restorePredictions() {
+  if (!mongoReady) return
+
+  try {
+    const saved = await Prediction.find({ matchId: 'demo' }).lean()
+    predictions.clear()
+    for (const item of saved) {
+      const userId = item.userId?.toString()
+      const prediction = {
+        userId,
+        name: item.name,
+        matchId: item.matchId,
+        innings: item.innings,
+        over: item.over,
+        bucket: item.bucket,
+        actualRuns: item.actualRuns ?? null,
+        points: item.points || 0,
+        status: item.status || 'locked'
+      }
+      predictions.set(`${userId}:${prediction.innings}:${prediction.over}`, prediction)
+    }
+  } catch (error) {
+    console.warn(`Could not restore predictions: ${error.message}`)
+  }
+}
+
 await restoreMatchState()
+await restorePredictions()
 if (mongoReady) await persistMatchState()
 
 function oversText(legalBalls) {
@@ -612,6 +639,12 @@ function scorePredictions(completedOver) {
       p.points = distance === 0 ? 10 : distance === 1 ? 3 : 0
       p.status = 'scored'
       predictions.set(key, p)
+      if (mongoReady) {
+        Prediction.updateOne(
+          { userId: p.userId, matchId: 'demo', innings: p.innings, over: p.over },
+          { $set: { actualRuns: p.actualRuns, points: p.points, status: p.status } }
+        ).catch(() => {})
+      }
     }
   }
   io.of('/ws').emit('leaderboard', buildLeaderboard())
@@ -770,8 +803,22 @@ app.get('/api/matches/:id/tick', async (req, res) => {
 
   if (process.env.VERCEL === '1' && Date.now() >= nextServerlessTick && !demo.inningsEnded) {
     await restoreMatchState()
+    await restorePredictions()
     if (!demo.inningsEnded) {
       generateBall()
+      const over = Math.floor(demo.legalBalls / 6)
+      if (over > previousOver) {
+        const startSeq = demo.lastSeq - 5
+        const runs = [...balls.values()].filter(b => b.seq > startSeq).reduce((sum, ball) => sum + ball.totalRuns, 0)
+        for (const [key, prediction] of predictions) {
+          if (prediction.innings === demo.currentInnings && prediction.over === over && prediction.status === 'locked') {
+            prediction.actualRuns = runs
+            predictions.set(key, prediction)
+          }
+        }
+        scorePredictions(over)
+        previousOver = over
+      }
       await persistMatchState()
     }
     nextServerlessTick = Date.now() + 3000
@@ -813,7 +860,7 @@ app.post('/api/matches/:id/predictions', auth, async (req, res) => {
   }
   predictions.set(key, prediction)
   if (mongoReady) {
-    Prediction.create({
+    await Prediction.create({
       userId: req.user.sub,
       name: prediction.name,
       matchId: prediction.matchId,
@@ -831,8 +878,10 @@ app.post('/api/matches/:id/predictions', auth, async (req, res) => {
 app.get('/api/matches/:id/predictions/history', auth, async (req, res) => {
   if (req.params.id !== 'demo') return res.status(404).json({ error: 'Match not found' })
 
+  await restorePredictions()
+
   const history = [...predictions.values()]
-    .filter(prediction => prediction.userId === req.user.sub)
+    .filter(prediction => prediction.userId?.toString() === req.user.sub)
     .sort((a, b) => b.over - a.over)
     .map(prediction => ({
       matchId: prediction.matchId,
